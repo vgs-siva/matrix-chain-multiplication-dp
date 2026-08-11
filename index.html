@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimal Cost Computation in Matrix Chain Multiplication</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDF2F7;
+    --paper-alt:#E1E9F1;
+    --card:#FFFFFF;
+    --ink:#16233D;
+    --ink-soft:#4B5C7C;
+    --ink-faint:#8494B0;
+    --grid-line:#C4D3E4;
+    --grid-line-soft:#DCE6F0;
+    --amber:#DB9530;
+    --amber-soft:#FBEBD3;
+    --teal:#2B8C7E;
+    --teal-soft:#DCF0EC;
+    --coral:#D3654F;
+    --coral-soft:#FBE1DB;
+    --shadow: 0 1px 0 rgba(22,35,61,0.05), 0 8px 24px -12px rgba(22,35,61,0.18);
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      linear-gradient(var(--grid-line-soft) 1px, transparent 1px) 0 0/32px 32px,
+      linear-gradient(90deg, var(--grid-line-soft) 1px, transparent 1px) 0 0/32px 32px,
+      var(--paper);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  ::selection{ background:var(--amber-soft); color:var(--ink); }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 24px 80px; }
+
+  /* ---------- Header ---------- */
+  header.top{
+    padding:28px 24px 0;
+    max-width:1180px;
+    margin:0 auto;
+    display:flex; align-items:baseline; justify-content:space-between; gap:16px;
+    flex-wrap:wrap;
+  }
+  .brand{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    letter-spacing:0.08em;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+  }
+  .brand b{ color:var(--ink); }
+  .complexity-chip{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    display:flex; gap:14px;
+  }
+  .complexity-chip span b{ color:var(--teal); }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    padding:44px 24px 8px;
+    max-width:1180px;
+    margin:0 auto;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--teal);
+    margin:0 0 14px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:22px; height:1px; background:var(--teal);
+    display:inline-block;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:clamp(30px, 4.4vw, 50px);
+    line-height:1.06;
+    letter-spacing:-0.01em;
+    margin:0 0 18px;
+    max-width:920px;
+  }
+  h1 em{
+    font-style:normal;
+    color:var(--teal);
+  }
+  .lede{
+    font-size:16px;
+    line-height:1.65;
+    color:var(--ink-soft);
+    max-width:640px;
+    margin:0 0 28px;
+  }
+  .formula-row{
+    display:flex; flex-wrap:wrap; gap:14px; align-items:stretch;
+    margin-bottom:8px;
+  }
+  .formula-card{
+    background:var(--card);
+    border:1px solid var(--grid-line);
+    border-radius:var(--radius);
+    padding:16px 20px;
+    box-shadow:var(--shadow);
+    flex:1 1 340px;
+  }
+  .formula-card .label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--ink-faint);
+    margin-bottom:10px;
+  }
+  .formula-card .math{
+    font-family:'JetBrains Mono', monospace;
+    font-size:14.5px;
+    color:var(--ink);
+    line-height:1.9;
+  }
+  .formula-card .math .k{ color:var(--coral); }
+  .formula-card .math .m{ color:var(--teal); }
+
+  /* ---------- Section shell ---------- */
+  section{ margin-top:52px; }
+  .section-head{
+    display:flex; align-items:baseline; gap:12px; margin-bottom:18px;
+    flex-wrap:wrap;
+  }
+  .section-num{
+    font-family:'JetBrains Mono', monospace;
+    color:var(--ink-faint);
+    font-size:13px;
+  }
+  h2{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:22px;
+    font-weight:600;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .section-sub{
+    font-size:13.5px;
+    color:var(--ink-faint);
+    margin-left:auto;
+  }
+
+  /* ---------- Input panel ---------- */
+  .panel{
+    background:var(--card);
+    border:1px solid var(--grid-line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:24px;
+  }
+  .input-row{
+    display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end;
+  }
+  .field{ flex:1 1 320px; min-width:240px; }
+  .field label{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--ink-soft);
+    margin-bottom:8px;
+  }
+  .field input[type="text"]{
+    width:100%;
+    font-family:'JetBrains Mono', monospace;
+    font-size:15px;
+    padding:11px 13px;
+    border:1.5px solid var(--grid-line);
+    border-radius:7px;
+    background:var(--paper);
+    color:var(--ink);
+    outline:none;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .field input[type="text"]:focus{
+    border-color:var(--teal);
+    background:var(--card);
+  }
+  .field .hint{
+    font-size:12px; color:var(--ink-faint); margin-top:7px;
+  }
+  .btn{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:14.5px;
+    border:none;
+    border-radius:7px;
+    padding:12px 20px;
+    cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+  }
+  .btn:active{ transform:translateY(1px); }
+  .btn-primary{ background:var(--ink); color:var(--paper); }
+  .btn-primary:hover{ background:#233258; }
+  .btn-ghost{
+    background:transparent; color:var(--ink-soft);
+    border:1.5px solid var(--grid-line);
+  }
+  .btn-ghost:hover{ border-color:var(--ink-soft); color:var(--ink); }
+  .btn:disabled{ opacity:0.4; cursor:not-allowed; }
+  .btn-row{ display:flex; gap:10px; flex-wrap:wrap; }
+
+  .presets{ display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  .preset-chip{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    padding:7px 12px;
+    border-radius:20px;
+    border:1px solid var(--grid-line);
+    background:var(--paper);
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .preset-chip:hover{ border-color:var(--teal); color:var(--teal); }
+
+  .error-msg{
+    margin-top:14px;
+    font-size:13.5px;
+    color:var(--coral);
+    font-family:'JetBrains Mono', monospace;
+    display:none;
+  }
+
+  /* ---------- Chain strip ---------- */
+  .chain-strip{
+    margin-top:18px;
+    display:flex; align-items:flex-end; gap:0; overflow-x:auto;
+    padding:16px 4px 6px;
+  }
+  .chain-mat{
+    display:flex; flex-direction:column; align-items:center;
+    margin-right:22px;
+    flex-shrink:0;
+  }
+  .chain-mat .bar{
+    width:46px;
+    background:linear-gradient(180deg, var(--teal-soft), var(--card));
+    border:1.5px solid var(--grid-line);
+    border-radius:6px 6px 3px 3px;
+    display:flex; align-items:flex-start; justify-content:center;
+    padding-top:6px;
+  }
+  .chain-mat .name{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:600;
+    font-size:13px;
+    margin-top:8px;
+  }
+  .chain-mat .dims{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--ink-faint);
+    margin-top:2px;
+  }
+  .chain-arrow{
+    font-family:'JetBrains Mono', monospace;
+    color:var(--grid-line);
+    align-self:center;
+    margin:0 2px 26px;
+    font-size:14px;
+  }
+
+  /* ---------- Visualization layout ---------- */
+  .viz-grid{
+    display:grid;
+    grid-template-columns:minmax(0,1.35fr) minmax(280px, 0.9fr);
+    gap:20px;
+    align-items:start;
+  }
+  @media (max-width: 880px){
+    .viz-grid{ grid-template-columns:1fr; }
+  }
+
+  .table-card, .trace-card{
+    background:var(--card);
+    border:1px solid var(--grid-line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:20px;
+  }
+  .table-card .card-title, .trace-card .card-title{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:0.07em;
+    color:var(--ink-faint);
+    margin-bottom:14px;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+
+  .controls-row{
+    display:flex; align-items:center; gap:10px; margin-bottom:16px; flex-wrap:wrap;
+  }
+  .icon-btn{
+    width:36px; height:36px;
+    border-radius:7px;
+    border:1.5px solid var(--grid-line);
+    background:var(--paper);
+    color:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    font-family:'JetBrains Mono', monospace;
+    font-size:14px;
+  }
+  .icon-btn:hover{ border-color:var(--ink-soft); }
+  .icon-btn:disabled{ opacity:0.35; cursor:not-allowed; }
+  .speed-select{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    padding:8px 10px;
+    border-radius:7px;
+    border:1.5px solid var(--grid-line);
+    background:var(--paper);
+    color:var(--ink-soft);
+  }
+  .progress-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-faint);
+    margin-left:auto;
+  }
+
+  .dp-table-outer{ overflow-x:auto; padding-bottom:6px; }
+  .dp-table{
+    display:grid;
+    gap:4px;
+    width:max-content;
+  }
+  .dp-cell{
+    width:64px; height:64px;
+    border-radius:6px;
+    background:var(--paper);
+    border:1.5px solid var(--grid-line-soft);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    position:relative;
+    transition:background .25s ease, border-color .25s ease, transform .2s ease;
+    font-family:'JetBrains Mono', monospace;
+  }
+  .dp-cell .ij{
+    position:absolute; top:4px; left:6px;
+    font-size:9px; color:var(--ink-faint);
+  }
+  .dp-cell .val{ font-size:16px; font-weight:600; color:var(--ink-faint); }
+  .dp-cell .kk{
+    position:absolute; bottom:3px; right:6px;
+    font-size:9px; color:var(--ink-faint);
+  }
+  .dp-cell.diag .val{ color:var(--ink-soft); }
+  .dp-cell.empty{ background:transparent; border:none; }
+  .dp-cell.filled{
+    background:var(--teal-soft);
+    border-color:var(--teal);
+  }
+  .dp-cell.filled .val{ color:var(--teal); }
+  .dp-cell.filled .kk{ color:var(--teal); }
+  .dp-cell.active{
+    background:var(--coral-soft);
+    border-color:var(--coral);
+    transform:scale(1.06);
+    z-index:2;
+  }
+  .dp-cell.active .val{ color:var(--coral); }
+  .dp-cell.trying{
+    outline:2px dashed var(--ink-faint);
+    outline-offset:1px;
+  }
+  .dp-cell.optimal-path{
+    background:var(--amber-soft);
+    border-color:var(--amber);
+  }
+  .dp-cell.optimal-path .val{ color:#9a6414; font-weight:700; }
+  .dp-cell.optimal-path .kk{ color:#9a6414; font-weight:700; }
+
+  .legend{ display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; }
+  .legend-item{
+    display:flex; align-items:center; gap:6px;
+    font-size:12px; color:var(--ink-soft);
+  }
+  .legend-swatch{ width:11px; height:11px; border-radius:3px; }
+
+  /* trace panel */
+  .trace-log{
+    height:420px;
+    overflow-y:auto;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    line-height:1.7;
+    border-top:1px solid var(--grid-line-soft);
+    padding-top:10px;
+  }
+  .trace-line{
+    padding:6px 8px;
+    border-radius:5px;
+    margin-bottom:2px;
+    color:var(--ink-soft);
+    opacity:0;
+    animation:fadein .25s ease forwards;
+  }
+  @keyframes fadein{ from{opacity:0; transform:translateY(2px);} to{opacity:1; transform:translateY(0);} }
+  .trace-line.head{
+    color:var(--ink);
+    font-weight:600;
+    margin-top:10px;
+    border-top:1px dashed var(--grid-line);
+    padding-top:10px;
+  }
+  .trace-line.chosen{
+    background:var(--amber-soft);
+    color:#8a5c14;
+    font-weight:600;
+  }
+  .trace-line .muted{ color:var(--ink-faint); }
+  .trace-empty{
+    color:var(--ink-faint);
+    font-size:13px;
+    padding:20px 4px;
+  }
+
+  /* ---------- Results ---------- */
+  .results-grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:20px;
+  }
+  @media (max-width: 720px){ .results-grid{ grid-template-columns:1fr; } }
+
+  .result-card{
+    background:var(--card);
+    border:1px solid var(--grid-line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:22px 24px;
+  }
+  .result-card .card-title{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:0.07em;
+    color:var(--ink-faint);
+    margin-bottom:12px;
+  }
+  .big-cost{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:44px;
+    color:var(--teal);
+    line-height:1;
+  }
+  .big-cost span{ font-size:16px; color:var(--ink-faint); font-family:'Inter'; font-weight:500; margin-left:8px;}
+  .parens-str{
+    font-family:'JetBrains Mono', monospace;
+    font-size:16px;
+    color:var(--ink);
+    background:var(--paper);
+    border:1px solid var(--grid-line);
+    border-radius:7px;
+    padding:14px 16px;
+    line-height:1.6;
+    word-break:break-word;
+    margin-top:6px;
+  }
+  .parens-str .grp{ color:var(--amber); font-weight:700; }
+
+  .ops-list{
+    margin-top:20px;
+    list-style:none; padding:0;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+  }
+  .ops-list li{
+    display:flex; justify-content:space-between; gap:10px;
+    padding:9px 0;
+    border-top:1px solid var(--grid-line-soft);
+    color:var(--ink-soft);
+  }
+  .ops-list li:first-child{ border-top:none; }
+  .ops-list li b{ color:var(--ink); }
+  .ops-list .op-cost{ color:var(--teal); font-weight:600; white-space:nowrap; }
+
+  .placeholder{
+    color:var(--ink-faint);
+    font-size:14px;
+    padding:8px 2px;
+  }
+
+  footer{
+    margin-top:64px;
+    padding-top:24px;
+    border-top:1px solid var(--grid-line);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-faint);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001s !important; transition-duration:0.001s !important; }
+  }
+
+  a{ color:var(--teal); }
+  button:focus-visible, input:focus-visible, select:focus-visible{
+    outline:2px solid var(--teal);
+    outline-offset:2px;
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><b>MCM · DP</b> — Optimal Cost Computation</div>
+  <div class="complexity-chip">
+    <span>Time <b>O(n³)</b></span>
+    <span>Space <b>O(n²)</b></span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <p class="eyebrow">Dynamic Programming Technique</p>
+    <h1>Optimal Cost Computation in <em>Matrix Chain Multiplication</em></h1>
+    <p class="lede">
+      Multiplying a chain of matrices gives the same final result regardless of the order of operations —
+      but the number of scalar multiplications along the way can differ by orders of magnitude.
+      This tool builds the DP cost table live, cell by cell, so you can watch the optimal
+      parenthesization get discovered.
+    </p>
+
+    <div class="formula-row">
+      <div class="formula-card">
+        <div class="label">Recurrence</div>
+        <div class="math">
+          m[i,i] = 0<br>
+          m[i,j] = min<span class="k">{i ≤ k &lt; j}</span> ( <span class="m">m[i,k]</span> + <span class="m">m[k+1,j]</span> + p<sub>i-1</sub>·p<sub>k</sub>·p<sub>j</sub> )
+        </div>
+      </div>
+      <div class="formula-card">
+        <div class="label">Reading the chain</div>
+        <div class="math">
+          A<sub>i</sub> has dimensions p<sub>i-1</sub> × p<sub>i</sub><br>
+          n matrices ⇒ n+1 dimension values<br>
+          m[1,n] = minimum total scalar multiplications
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ INPUT ============ -->
+  <section id="input-section">
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <h2>Define the chain</h2>
+      <span class="section-sub">Enter dimensions p₀ … pₙ for n matrices</span>
+    </div>
+
+    <div class="panel">
+      <div class="input-row">
+        <div class="field">
+          <label for="dims-input">Dimension sequence (comma-separated)</label>
+          <input type="text" id="dims-input" value="30, 35, 15, 5, 10, 20, 25" spellcheck="false">
+          <div class="hint">e.g. <code>30,35,15,5,10,20,25</code> defines 6 matrices — A₁ is 30×35, A₂ is 35×15, …</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="compute-btn">Compute optimal cost</button>
+        </div>
+      </div>
+      <div class="error-msg" id="error-msg"></div>
+      <div class="presets">
+        <span class="preset-chip" data-p="30,35,15,5,10,20,25">Classic · 6 matrices</span>
+        <span class="preset-chip" data-p="10,20,30">Trivial · 2 matrices</span>
+        <span class="preset-chip" data-p="40,20,30,10,30">4 matrices</span>
+        <span class="preset-chip" data-p="5,10,3,12,5,50,6">6 matrices · wide spread</span>
+        <span class="preset-chip" data-p="4,10,3,12,20,7">5 matrices</span>
+      </div>
+
+      <div class="chain-strip" id="chain-strip"></div>
+    </div>
+  </section>
+
+  <!-- ============ VISUALIZATION ============ -->
+  <section id="viz-section">
+    <div class="section-head">
+      <span class="section-num">02</span>
+      <h2>Fill the cost table</h2>
+      <span class="section-sub">Diagonal by diagonal, shortest chains first</span>
+    </div>
+
+    <div class="viz-grid">
+      <div class="table-card">
+        <div class="card-title">
+          <span>DP Table — m[i, j]</span>
+          <span id="cell-count"></span>
+        </div>
+        <div class="controls-row">
+          <button class="icon-btn" id="play-btn" title="Play / Pause" disabled>▶</button>
+          <button class="icon-btn" id="step-btn" title="Step forward" disabled>⏭</button>
+          <button class="icon-btn" id="reset-btn" title="Reset animation" disabled>⟲</button>
+          <select class="speed-select" id="speed-select">
+            <option value="900">Speed: Slow</option>
+            <option value="420" selected>Speed: Medium</option>
+            <option value="140">Speed: Fast</option>
+          </select>
+          <span class="progress-label" id="progress-label">—</span>
+        </div>
+        <div class="dp-table-outer">
+          <div class="dp-table" id="dp-table"></div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-swatch" style="background:var(--paper); border:1.5px solid var(--grid-line-soft);"></span>Not yet computed</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:var(--coral-soft); border:1.5px solid var(--coral);"></span>Currently computing</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:var(--teal-soft); border:1.5px solid var(--teal);"></span>Filled</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:var(--amber-soft); border:1.5px solid var(--amber);"></span>On optimal split path</div>
+        </div>
+      </div>
+
+      <div class="trace-card">
+        <div class="card-title"><span>Computation trace</span></div>
+        <div class="trace-log" id="trace-log">
+          <div class="trace-empty">Compute a chain to see each k tried, live.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section id="results-section">
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <h2>Result</h2>
+      <span class="section-sub">Minimum multiplications &amp; optimal parenthesization</span>
+    </div>
+
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="card-title">Minimum scalar multiplications</div>
+        <div class="big-cost" id="big-cost">—</div>
+        <div class="card-title" style="margin-top:22px;">Optimal parenthesization</div>
+        <div class="parens-str" id="parens-str">Run a computation to see this.</div>
+      </div>
+      <div class="result-card">
+        <div class="card-title">Multiplication order</div>
+        <div id="ops-container"><div class="placeholder">The order of individual matrix products will appear here, cheapest path first.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Matrix Chain Multiplication · Dynamic Programming</span>
+    <span>Built for optimal substructure over overlapping subproblems</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------------- DP core ----------------
+  function matrixChainOrder(p){
+    const n = p.length - 1;
+    const m = Array.from({length:n+1}, ()=> new Array(n+1).fill(0));
+    const s = Array.from({length:n+1}, ()=> new Array(n+1).fill(0));
+    const events = []; // for animation / trace
+
+    for (let len = 2; len <= n; len++){
+      for (let i = 1; i <= n - len + 1; i++){
+        const j = i + len - 1;
+        m[i][j] = Infinity;
+        events.push({type:'start', i, j});
+        for (let k = i; k < j; k++){
+          const cost = m[i][k] + m[k+1][j] + p[i-1]*p[k]*p[j];
+          const improved = cost < m[i][j];
+          events.push({type:'trial', i, j, k, cost, improved, left:m[i][k], right:m[k+1][j], term:p[i-1]*p[k]*p[j]});
+          if (improved){ m[i][j] = cost; s[i][j] = k; }
+        }
+        events.push({type:'done', i, j, cost:m[i][j], k:s[i][j]});
+      }
+    }
+    return {m, s, n, events};
+  }
+
+  function printParens(s, i, j){
+    if (i === j) return { str: "A"+i, grouped:false };
+    const left = printParens(s, i, s[i][j]);
+    const right = printParens(s, s[i][j]+1, j);
+    return { str: "("+left.str+right.str+")", grouped:true };
+  }
+
+  // Builds ordered list of actual multiply operations (post-order)
+  function buildOpsOrder(s, p, i, j, list){
+    if (i === j) return { label:"A"+i, rows:p[i-1], cols:p[i] };
+    const leftKey = i, leftEnd = s[i][j];
+    const rightStart = s[i][j]+1, rightEnd = j;
+    const L = buildOpsOrder(s, p, leftKey, leftEnd, list);
+    const R = buildOpsOrder(s, p, rightStart, rightEnd, list);
+    const cost = L.rows * L.cols * R.cols;
+    const label = "(" + L.label + R.label + ")";
+    list.push({
+      label,
+      left: L.label, right: R.label,
+      dims: `${L.rows}×${L.cols} · ${R.rows}×${R.cols}`,
+      resultDims: `${L.rows}×${R.cols}`,
+      cost
+    });
+    return { label, rows:L.rows, cols:R.cols };
+  }
+
+  // ---------------- State ----------------
+  let dims = [];
+  let n = 0;
+  let dpResult = null;
+  let events = [];
+  let eventIdx = 0;
+  let playing = false;
+  let timer = null;
+  const filledCells = new Set(); // "i-j"
+
+  // ---------------- DOM refs ----------------
+  const dimsInput = document.getElementById('dims-input');
+  const computeBtn = document.getElementById('compute-btn');
+  const errorMsg = document.getElementById('error-msg');
+  const chainStrip = document.getElementById('chain-strip');
+  const dpTableEl = document.getElementById('dp-table');
+  const traceLog = document.getElementById('trace-log');
+  const playBtn = document.getElementById('play-btn');
+  const stepBtn = document.getElementById('step-btn');
+  const resetBtn = document.getElementById('reset-btn');
+  const speedSelect = document.getElementById('speed-select');
+  const progressLabel = document.getElementById('progress-label');
+  const cellCount = document.getElementById('cell-count');
+  const bigCost = document.getElementById('big-cost');
+  const parensStr = document.getElementById('parens-str');
+  const opsContainer = document.getElementById('ops-container');
+
+  // ---------------- Input parsing ----------------
+  function parseDims(raw){
+    const parts = raw.split(',').map(s=>s.trim()).filter(s=>s.length>0);
+    if (parts.length < 3) throw new Error("Enter at least 3 dimension values (for at least 2 matrices).");
+    const nums = parts.map(s=>{
+      const v = Number(s);
+      if (!Number.isFinite(v) || v <= 0 || !Number.isInteger(v)) {
+        throw new Error(`"${s}" is not a positive integer.`);
+      }
+      return v;
+    });
+    if (nums.length - 1 > 12) throw new Error("Please use 12 matrices or fewer, so the table stays readable.");
+    return nums;
+  }
+
+  // ---------------- Chain strip render ----------------
+  function renderChainStrip(){
+    chainStrip.innerHTML = '';
+    const maxDim = Math.max(...dims);
+    for (let i=1; i<=n; i++){
+      const rows = dims[i-1], cols = dims[i];
+      const wrap = document.createElement('div');
+      wrap.className = 'chain-mat';
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      const h = 24 + Math.round((rows/maxDim)*70);
+      bar.style.height = h + 'px';
+      wrap.appendChild(bar);
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = 'A' + i;
+      wrap.appendChild(name);
+      const d = document.createElement('div');
+      d.className = 'dims';
+      d.textContent = rows + '×' + cols;
+      wrap.appendChild(d);
+      chainStrip.appendChild(wrap);
+      if (i < n){
+        const arrow = document.createElement('div');
+        arrow.className = 'chain-arrow';
+        arrow.textContent = '×';
+        chainStrip.appendChild(arrow);
+      }
+    }
+  }
+
+  // ---------------- DP table render ----------------
+  const cellRefs = {}; // "i-j" -> element
+
+  function buildTableSkeleton(){
+    dpTableEl.innerHTML = '';
+    dpTableEl.style.gridTemplateColumns = `repeat(${n}, 64px)`;
+    for (let r=1; r<=n; r++){
+      for (let c=1; c<=n; c++){
+        const cell = document.createElement('div');
+        if (c < r){
+          cell.className = 'dp-cell empty';
+        } else {
+          cell.className = 'dp-cell' + (c===r ? ' diag' : '');
+          cell.innerHTML = `<span class="ij">${r},${c}</span><span class="val">${c===r ? '0' : ''}</span><span class="kk"></span>`;
+          cellRefs[r+'-'+c] = cell;
+        }
+        dpTableEl.appendChild(cell);
+      }
+    }
+    cellCount.textContent = `${n}×${n} grid`;
+  }
+
+  function setCellState(i, j, {state, val, k}){
+    const el = cellRefs[i+'-'+j];
+    if (!el) return;
+    el.classList.remove('active','filled','trying','optimal-path');
+    if (state) el.classList.add(state);
+    if (val !== undefined){
+      el.querySelector('.val').textContent = val;
+    }
+    if (k !== undefined && k !== null){
+      el.querySelector('.kk').textContent = 'k='+k;
+    }
+  }
+
+  // ---------------- Trace log ----------------
+  function addTraceLine(html, cls){
+    const line = document.createElement('div');
+    line.className = 'trace-line' + (cls ? ' '+cls : '');
+    line.innerHTML = html;
+    traceLog.appendChild(line);
+    traceLog.scrollTop = traceLog.scrollHeight;
+  }
+
+  function clearTrace(){
+    traceLog.innerHTML = '';
+  }
+
+  // ---------------- Animation playback ----------------
+  function resetAnimation(){
+    stopPlaying();
+    eventIdx = 0;
+    filledCells.clear();
+    buildTableSkeleton();
+    clearTrace();
+    progressLabel.textContent = `0 / ${events.length} steps`;
+    bigCost.textContent = '—';
+    parensStr.textContent = 'Run a computation to see this.';
+    opsContainer.innerHTML = '<div class="placeholder">The order of individual matrix products will appear here, cheapest path first.</div>';
+    playBtn.textContent = '▶';
+    playBtn.disabled = events.length===0;
+    stepBtn.disabled = events.length===0;
+    resetBtn.disabled = events.length===0;
+  }
+
+  function applyEvent(ev){
+    if (ev.type === 'start'){
+      addTraceLine(`<span class="head">Solving chain (${ev.i}…${ev.j}) — length ${ev.j-ev.i+1}</span>`);
+      setCellState(ev.i, ev.j, {state:'active'});
+    } else if (ev.type === 'trial'){
+      setCellState(ev.i, ev.j, {state:'active'});
+      const el = cellRefs[ev.k+'-'+ev.k]; // just to avoid unused warnings
+      addTraceLine(
+        `<span class="muted">k=${ev.k}:</span> m[${ev.i},${ev.k}] + m[${ev.k+1},${ev.j}] + p<sub>${ev.i-1}</sub>·p<sub>${ev.k}</sub>·p<sub>${ev.j}</sub>
+         = ${ev.left} + ${ev.right} + ${ev.term} = <b>${ev.cost}</b>${ev.improved ? ' ✓ new best' : ''}`
+      );
+    } else if (ev.type === 'done'){
+      filledCells.add(ev.i+'-'+ev.j);
+      setCellState(ev.i, ev.j, {state:'filled', val:ev.cost, k:ev.k});
+      addTraceLine(`<span>→ m[${ev.i},${ev.j}] = <b>${ev.cost}</b>, split at k=${ev.k}</span>`, 'chosen');
+    }
+  }
+
+  function stepForward(){
+    if (eventIdx >= events.length) { stopPlaying(); return; }
+    applyEvent(events[eventIdx]);
+    eventIdx++;
+    progressLabel.textContent = `${eventIdx} / ${events.length} steps`;
+    if (eventIdx >= events.length){
+      stopPlaying();
+      finalizeResults();
+    }
+  }
+
+  function stopPlaying(){
+    playing = false;
+    playBtn.textContent = '▶';
+    if (timer) { clearTimeout(timer); timer = null; }
+  }
+
+  function playLoop(){
+    if (!playing) return;
+    stepForward();
+    if (eventIdx < events.length){
+      timer = setTimeout(playLoop, Number(speedSelect.value));
+    }
+  }
+
+  playBtn.addEventListener('click', ()=>{
+    if (!events.length) return;
+    if (playing){ stopPlaying(); return; }
+    if (eventIdx >= events.length){ eventIdx = 0; filledCells.clear(); buildTableSkeleton(); clearTrace(); }
+    playing = true;
+    playBtn.textContent = '⏸';
+    playLoop();
+  });
+
+  stepBtn.addEventListener('click', ()=>{
+    stopPlaying();
+    stepForward();
+  });
+
+  resetBtn.addEventListener('click', resetAnimation);
+
+  // ---------------- Finalize (results + optimal path highlight) ----------------
+  function highlightOptimalPath(s, i, j){
+    if (i >= j) return;
+    const k = s[i][j];
+    const el = cellRefs[i+'-'+j];
+    if (el) el.classList.add('optimal-path');
+    highlightOptimalPath(s, i, k);
+    highlightOptimalPath(s, k+1, j);
+  }
+
+  function finalizeResults(){
+    const { m, s } = dpResult;
+    highlightOptimalPath(s, 1, n);
+
+    bigCost.textContent = m[1][n];
+    const costLabel = document.createElement('span');
+    costLabel.textContent = ' scalar multiplications';
+    bigCost.appendChild(costLabel);
+
+    const parens = printParens(s, 1, n);
+    parensStr.innerHTML = colorizeParens(parens.str);
+
+    const opsList = [];
+    buildOpsOrder(s, dims, 1, n, opsList);
+    renderOps(opsList, m[1][n]);
+  }
+
+  function colorizeParens(str){
+    // wrap outer-most groups with amber highlighting for readability
+    let depth = 0;
+    let out = '';
+    for (const ch of str){
+      if (ch === '('){
+        depth++;
+        out += `<span class="grp">(</span>`;
+      } else if (ch === ')'){
+        out += `<span class="grp">)</span>`;
+        depth--;
+      } else {
+        out += ch;
+      }
+    }
+    return out;
+  }
+
+  function renderOps(list, totalCost){
+    opsContainer.innerHTML = '';
+    const ul = document.createElement('ul');
+    ul.className = 'ops-list';
+    list.forEach((op, idx)=>{
+      const li = document.createElement('li');
+      li.innerHTML = `<span><b>Step ${idx+1}:</b> ${op.left} × ${op.right} <span style="color:var(--ink-faint)">(${op.dims})</span></span><span class="op-cost">${op.cost.toLocaleString()}</span>`;
+      ul.appendChild(li);
+    });
+    const total = document.createElement('li');
+    total.innerHTML = `<span><b>Total</b></span><span class="op-cost">${totalCost.toLocaleString()}</span>`;
+    total.style.borderTop = '1.5px solid var(--ink)';
+    total.style.marginTop = '4px';
+    total.style.paddingTop = '11px';
+    ul.appendChild(total);
+    opsContainer.appendChild(ul);
+  }
+
+  // ---------------- Compute trigger ----------------
+  function runCompute(){
+    errorMsg.style.display = 'none';
+    let parsed;
+    try {
+      parsed = parseDims(dimsInput.value);
+    } catch (err){
+      errorMsg.textContent = err.message;
+      errorMsg.style.display = 'block';
+      return;
+    }
+    dims = parsed;
+    n = dims.length - 1;
+    dpResult = matrixChainOrder(dims);
+    events = dpResult.events;
+
+    renderChainStrip();
+    resetAnimation();
+  }
+
+  computeBtn.addEventListener('click', runCompute);
+  dimsInput.addEventListener('keydown', (e)=>{ if (e.key === 'Enter') runCompute(); });
+
+  document.querySelectorAll('.preset-chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      dimsInput.value = chip.dataset.p;
+      runCompute();
+    });
+  });
+
+  // initial run with default preset
+  runCompute();
+
+})();
+</script>
+</body>
+</html>
